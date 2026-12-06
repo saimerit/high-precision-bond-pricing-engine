@@ -56,9 +56,11 @@ and container build. Record measured benchmarks and the required concise submiss
 report. Add CI on pushes and pull requests. Publish the verified `main` branch and
 record the exact immutable target commit in the submission handoff.
 
-Status: final release checks in progress. The implementation tracker records
-publication and any remaining manual handoff. Personal email configuration is
-intentionally excluded; release commits can use GitHub's privacy no-reply address.
+Status: verified and published on the public `main` branch. All 75 tests pass on
+Windows, the pinned Linux container, and GitHub Actions; the sample evaluation and
+API smoke checks pass. SUBMISSION.md records the frozen implementation SHA and
+container benchmark. Personal email configuration and the coordinator email are
+intentionally excluded; release commits use GitHub's privacy no-reply address.
 
 ## 7. Future scaling work
 

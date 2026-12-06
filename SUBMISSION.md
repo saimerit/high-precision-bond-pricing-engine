@@ -6,7 +6,7 @@
 
 **GitHub Repository Link:** https://github.com/saimerit/high-precision-bond-pricing-engine
 
-**Target Commit Hash:** Recorded in the release handoff after the verified implementation is committed.
+**Target Commit Hash:** `bd6ef9667f905e1f1856a4e9328609b093ee9460`
 
 ## 1. Problem Definition
 

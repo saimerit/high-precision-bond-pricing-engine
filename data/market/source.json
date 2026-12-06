@@ -1,0 +1,28 @@
+{
+  "source": "U.S. Department of the Treasury, Daily Treasury Par Yield Curve Rates",
+  "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value={year}",
+  "retrieved_at_utc": "2026-12-05T20:24:17.681397+00:00",
+  "observation_start": "2010-01-04",
+  "observation_end": "2026-12-03",
+  "row_count": 4232,
+  "feed_updated_by_year": {
+    "2010": "2026-11-24T08:56:26Z",
+    "2011": "2026-11-24T08:56:09Z",
+    "2012": "2026-11-24T08:56:26Z",
+    "2013": "2026-11-24T08:56:26Z",
+    "2014": "2026-11-24T08:56:26Z",
+    "2015": "2026-11-24T08:56:26Z",
+    "2016": "2026-11-24T08:56:26Z",
+    "2017": "2026-11-24T08:56:26Z",
+    "2018": "2026-11-24T08:56:24Z",
+    "2019": "2026-11-24T08:56:24Z",
+    "2020": "2026-11-24T08:56:10Z",
+    "2021": "2026-11-24T08:56:15Z",
+    "2022": "2026-11-24T08:56:25Z",
+    "2023": "2026-11-24T08:56:24Z",
+    "2024": "2026-11-24T08:56:10Z",
+    "2025": "2026-11-24T08:56:22Z",
+    "2026": "2026-11-24T08:56:12Z"
+  },
+  "quote_semantics": "par yields in percent; these are not zero rates"
+}

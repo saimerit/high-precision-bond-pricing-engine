@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yubi | Bond Pricing Engine</title>
+  <style>
+    :root { color-scheme: light; --ink:#182232; --muted:#637083; --line:#dfe5eb; --blue:#275dad; --paper:#f5f7fa; --card:#fff; --green:#12805c; --red:#ad3e38; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 "Segoe UI",system-ui,sans-serif; }
+    header { background:#111d30; color:#fff; padding:26px max(24px,calc((100% - 1120px)/2)); }
+    header .eyebrow { color:#a9c6f3; font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    h1 { margin:6px 0 4px; font-size:27px; line-height:1.2; }
+    header p { margin:0; max-width:700px; color:#d1d9e5; }
+    main { max-width:1120px; margin:24px auto 56px; padding:0 20px; display:grid; grid-template-columns:minmax(300px, .95fr) minmax(360px,1.25fr); gap:20px; align-items:start; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:0 5px 18px #14233a0b; padding:22px; }
+    h2 { font-size:18px; margin:0 0 15px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    label { display:block; color:var(--muted); font-size:12px; font-weight:650; margin-bottom:5px; }
+    input,select { width:100%; border:1px solid #cbd4df; border-radius:7px; padding:10px 11px; color:var(--ink); background:#fff; font:inherit; }
+    input:focus,select:focus { outline:2px solid #a5c3f4; border-color:var(--blue); }
+    .field { min-width:0; }
+    .wide { grid-column:1/-1; }
+    .hint { margin:14px 0; padding:11px 13px; border-radius:8px; background:#f0f5fc; color:#40546e; font-size:13px; }
+    button { width:100%; border:0; border-radius:8px; background:var(--blue); color:#fff; padding:12px 16px; font-weight:700; font-size:15px; cursor:pointer; }
+    button:hover { background:#1f4f94; }
+    button:disabled { opacity:.6; cursor:wait; }
+    .source { color:var(--muted); font-size:12px; margin:12px 0 0; }
+    .status { min-height:22px; color:var(--muted); font-size:13px; margin-top:11px; }
+    .error { color:var(--red); }
+    .metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    .metric { background:#f7f9fc; border:1px solid #edf0f4; border-radius:9px; padding:12px; }
+    .metric span { display:block; color:var(--muted); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
+    .metric strong { display:block; margin-top:5px; font-size:19px; overflow-wrap:anywhere; }
+    .price-block { margin-bottom:19px; }
+    .price-block .metric strong { font-size:24px; }
+    .subhead { margin:22px 0 10px; display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+    .subhead h3 { margin:0; font-size:15px; }
+    .subhead small { color:var(--muted); }
+    .forecast-note { color:var(--muted); font-size:12px; margin:9px 0 0; }
+    .table-wrap { overflow:auto; max-height:240px; border:1px solid var(--line); border-radius:8px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th,td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+    th:first-child,td:first-child { text-align:left; }
+    th { background:#f7f9fc; color:#59677b; position:sticky; top:0; }
+    .disclaimer { border-left:3px solid #e2ae53; background:#fff8e9; color:#674a18; padding:10px 12px; font-size:12px; margin-top:16px; }
+    textarea { width:100%; min-height:150px; margin:6px 0 10px; padding:10px 11px; border:1px solid #cbd4df; border-radius:7px; font:13px/1.45 ui-monospace,Consolas,monospace; }
+    .elasticity-result { margin-top:12px; padding:12px; border-radius:8px; background:#f7f9fc; }
+    .hidden { display:none; }
+    @media(max-width:780px) { main { grid-template-columns:1fr; } }
+    @media(max-width:430px) { .grid { grid-template-columns:1fr; } .wide { grid-column:auto; } .metrics { grid-template-columns:1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">Fixed income valuation</div>
+    <h1>High-Precision Bond Pricing Engine</h1>
+    <p>Deterministic cash-flow valuation with explicit schedule, compounding, and day-count conventions.</p>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="terms-title">
+      <h2 id="terms-title">Bond terms</h2>
+      <form id="price-form">
+        <div class="grid">
+          <div class="field"><label for="issue_date">Issue date</label><input id="issue_date" name="issue_date" type="date" required></div>
+          <div class="field"><label for="settlement_date">Settlement date</label><input id="settlement_date" name="settlement_date" type="date" required></div>
+          <div class="field"><label for="maturity_date">Maturity date</label><input id="maturity_date" name="maturity_date" type="date" required></div>
+          <div class="field"><label for="coupon_rate_percent">Annual coupon (%)</label><input id="coupon_rate_percent" name="coupon_rate_percent" type="number" min="0" max="100" step="0.0001" value="4.25" required></div>
+          <div class="field"><label for="face_value">Face value</label><input id="face_value" name="face_value" type="number" min="0.01" step="0.01" value="100" required></div>
+          <div class="field"><label for="frequency">Coupon frequency</label><select id="frequency" name="frequency"><option value="1">Annual</option><option value="2" selected>Semiannual</option><option value="4">Quarterly</option><option value="12">Monthly</option></select></div>
+          <div class="field"><label for="day_count">Day count</label><select id="day_count" name="day_count"><option>ACT/ACT ICMA</option><option>ACT/ACT ISDA</option><option>ACT/360</option><option>ACT/365F</option><option>30/360 US</option><option>30E/360</option></select></div>
+          <div class="field"><label for="stub_rule">Front stub</label><select id="stub_rule" name="stub_rule"><option value="short_first">Short first</option><option value="long_first">Long first</option></select></div>
+          <div class="field wide"><label for="mode">Valuation curve</label><select id="mode" name="mode"><option value="flat_yield">Flat yield to maturity</option><option value="treasury_curve">Latest bootstrapped U.S. Treasury curve</option></select></div>
+          <div class="field wide" id="yield-field"><label for="yield_percent">Yield to maturity (%)</label><input id="yield_percent" name="yield_percent" type="number" step="0.0001" value="4.5"></div>
+          <div class="field wide"><label><input id="end_of_month" type="checkbox" checked style="width:auto;margin-right:7px">Preserve end-of-month dates</label></div>
+        </div>
+        <div class="hint" id="curve-hint">Flat-yield mode discounts the scheduled cash flows at your nominal yield with the selected frequency.</div>
+        <button id="submit-button" type="submit">Calculate price and risk</button>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+      </form>
+      <p class="source" id="source-line">Loading the local Treasury market snapshot…</p>
+    </section>
+    <section class="card" aria-labelledby="result-title">
+      <h2 id="result-title">Valuation result</h2>
+      <div class="metrics price-block">
+        <div class="metric"><span>Clean price</span><strong id="clean-price">—</strong></div>
+        <div class="metric"><span>Dirty price</span><strong id="dirty-price">—</strong></div>
+        <div class="metric"><span>Accrued interest</span><strong id="accrued-interest">—</strong></div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><span>DV01 / bond</span><strong id="dv01">—</strong></div>
+        <div class="metric"><span>Modified duration</span><strong id="duration">—</strong></div>
+        <div class="metric"><span>Convexity</span><strong id="convexity">—</strong></div>
+      </div>
+      <p class="source" id="risk-basis"></p>
+      <div class="subhead"><h3>Scheduled future cash flows</h3><small id="cashflow-count"></small></div>
+      <div class="table-wrap"><table><thead><tr><th>Payment date</th><th>Coupon</th><th>Principal</th><th>Total</th></tr></thead><tbody id="cashflows"><tr><td colspan="4" style="text-align:left;color:#637083">Submit bond terms to calculate.</td></tr></tbody></table></div>
+      <div class="subhead"><h3>Auxiliary yield forecast</h3><small id="forecast-asof"></small></div>
+      <div class="metrics"><div class="metric"><span>Forecast MAE / pp</span><strong id="model-mae">—</strong></div><div class="metric"><span>Persistence MAE / pp</span><strong id="baseline-mae">—</strong></div><div class="metric"><span>Held-out predictions</span><strong id="test-count">—</strong></div></div>
+      <p class="forecast-note" id="forecast-note">The forecast is an auxiliary, next-observation yield model. It does not provide a price input.</p>
+      <div class="disclaimer">DV01, duration, and convexity describe price sensitivity to yield or a parallel curve shift. They are not price elasticity of demand; this dataset has no quantity or trading-volume observations.</div>
+      <div class="subhead"><h3>Optional demand elasticity</h3></div>
+      <p class="forecast-note">Paste at least three paired observations from a comparable price/quantity dataset. This descriptive log-log slope is not causal without a suitable demand design.</p>
+      <label for="elasticity-data">Price and quantity observations (JSON)</label>
+      <textarea id="elasticity-data" spellcheck="false" placeholder='[{"price":"99.50","quantity":"1200"},{"price":"100.00","quantity":"1150"},{"price":"100.50","quantity":"1100"}]'></textarea>
+      <button id="elasticity-button" type="button">Estimate from supplied observations</button>
+      <div class="elasticity-result hidden" id="elasticity-result" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+  <script>
+    const form = document.getElementById('price-form');
+    const mode = document.getElementById('mode');
+    const status = document.getElementById('status');
+    const button = document.getElementById('submit-button');
+    let market = null;
+
+    function addYears(iso, years) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const date = new Date(Date.UTC(y + years, m - 1, d));
+      if (date.getUTCMonth() !== m - 1) date.setUTCDate(0);
+      return date.toISOString().slice(0, 10);
+    }
+    function setText(id, value) { document.getElementById(id).textContent = value; }
+    function updateMode() {
+      const isFlat = mode.value === 'flat_yield';
+      document.getElementById('yield-field').classList.toggle('hidden', !isFlat);
+      document.getElementById('curve-hint').textContent = isFlat
+        ? 'Flat-yield mode discounts the scheduled cash flows at your nominal yield with the selected frequency.'
+        : 'Curve mode bootstraps the latest Treasury par quotes into discount factors and uses the data date shown below. The benchmark is a risk-free curve, with no issuer spread.';
+    }
+    mode.addEventListener('change', updateMode);
+
+    document.getElementById('elasticity-button').addEventListener('click', async () => {
+      const result = document.getElementById('elasticity-result');
+      result.classList.remove('hidden');
+      result.textContent = 'Estimating…';
+      try {
+        const observations = JSON.parse(document.getElementById('elasticity-data').value);
+        const response = await fetch('/api/elasticity', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({observations})
+        });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.detail || 'Elasticity estimation failed.');
+        result.textContent = `Descriptive price elasticity: ${body.price_elasticity}; R² ${body.r_squared}; ${body.observations} paired points. This is an association estimate, not a causal demand response.`;
+      } catch (error) {
+        result.textContent = error.message;
+      }
+    });
+
+    async function loadMarket() {
+      try {
+        const response = await fetch('/api/market/latest');
+        if (!response.ok) throw new Error('Market snapshot unavailable');
+        market = await response.json();
+        setText('source-line', `Treasury snapshot: ${market.as_of_date} · ${market.observation_count.toLocaleString()} daily observations`);
+        document.getElementById('settlement_date').value = market.as_of_date;
+        document.getElementById('issue_date').value = addYears(market.as_of_date, -1);
+        document.getElementById('maturity_date').value = addYears(market.as_of_date, 5);
+        const f = market.forecast;
+        if (f && f.validation) {
+          setText('forecast-asof', `trained through ${f.trained_through}`);
+          setText('model-mae', f.validation.model_mae_percentage_points.toFixed(4));
+          setText('baseline-mae', f.validation.persistence_mae_percentage_points.toFixed(4));
+          setText('test-count', f.validation.test_predictions.toLocaleString());
+          const tableRows = Object.entries(f.next_observation_yields_percent).map(([tenor, value]) => `<tr><td>${tenor}</td><td>${value}</td></tr>`).join('');
+          const host = document.getElementById('forecast-note');
+          host.innerHTML = `Next observation is a model estimate, not a live quote. Forecast MAE is ${f.validation.model_mae_percentage_points.toFixed(4)} percentage points versus ${f.validation.persistence_mae_percentage_points.toFixed(4)} for persistence. <details><summary>Show forecast by tenor</summary><div class="table-wrap" style="margin-top:8px"><table><thead><tr><th>Tenor</th><th>Forecast yield (%)</th></tr></thead><tbody>${tableRows}</tbody></table></div></details>`;
+        } else {
+          setText('forecast-note', 'No trained forecast artifact is available. Pricing remains available using the deterministic engine.');
+        }
+      } catch (error) {
+        setText('source-line', 'Treasury snapshot could not be loaded. The API may be starting or its local data file is missing.');
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      status.className = 'status';
+      status.textContent = 'Calculating…';
+      button.disabled = true;
+      const payload = {
+        issue_date: form.issue_date.value,
+        maturity_date: form.maturity_date.value,
+        settlement_date: form.settlement_date.value,
+        coupon_rate_percent: form.coupon_rate_percent.value,
+        face_value: form.face_value.value,
+        frequency: Number(form.frequency.value),
+        day_count: form.day_count.value,
+        end_of_month: document.getElementById('end_of_month').checked,
+        stub_rule: form.stub_rule.value,
+        mode: mode.value
+      };
+      if (mode.value === 'flat_yield') payload.yield_percent = form.yield_percent.value;
+      try {
+        const response = await fetch('/api/price', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.detail || 'Pricing failed. Check the dates and terms.');
+        setText('clean-price', body.clean_price);
+        setText('dirty-price', body.dirty_price);
+        setText('accrued-interest', body.accrued_interest);
+        setText('dv01', body.dv01_per_bond);
+        setText('duration', body.modified_duration_years);
+        setText('convexity', body.convexity_years_squared);
+        setText('risk-basis', `${body.risk_measure_basis}${body.market_data_as_of ? ` · market date ${body.market_data_as_of}` : ''}`);
+        const rows = body.cashflows.map(flow => `<tr><td>${flow.payment_date}</td><td>${flow.coupon}</td><td>${flow.principal}</td><td>${flow.total}</td></tr>`).join('');
+        document.getElementById('cashflows').innerHTML = rows || '<tr><td colspan="4">No future cash flows.</td></tr>';
+        setText('cashflow-count', `${body.cashflows.length} payments`);
+        status.textContent = 'Price calculated. Display values are rounded at the API boundary.';
+      } catch (error) {
+        status.className = 'status error';
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+    updateMode();
+    loadMarket();
+  </script>
+</body>
+</html>
